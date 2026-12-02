@@ -1,0 +1,44 @@
+#ifndef BRAINFUCK_H
+#define BRAINFUCK_H
+
+typedef enum
+{
+	OP_NONE,
+	OP_INC,
+	OP_PTR,
+	OP_OUT,
+	OP_IN,
+	OP_JZ,
+	OP_JNZ,
+} operation;
+
+typedef struct
+{
+	operation op;
+	int value;
+	int pos;
+} token;
+
+typedef struct
+{
+	token* tokens;
+	int lenght;
+	int max;
+} lexer_tokens;
+
+typedef struct
+{
+	token* token;
+	int addr;
+} stack_element;
+
+typedef struct
+{
+	stack_element* elements;
+	int lenght;
+	int max;
+} stack;
+
+lexer_tokens lexer(char* bf);
+
+#endif
