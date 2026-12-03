@@ -6,6 +6,8 @@
 #include <unistd.h>
 #include <fcntl.h>
 
+
+
 int main(int argc, char** argv)
 {
 	if (argc < 2) return 1;
@@ -81,60 +83,5 @@ int main(int argc, char** argv)
 	// 	i++;
 	// }
 
-	FILE* out = fopen("bf.s", "w+");
-	if (out == NULL) return 1;
-
-	fprintf(out, ".text\n.global _start\n\n_start:\n");
-	fprintf(out, "\tleaq    buf(%%rip), %%rsi\n\n");
-
-	for (int i = 0; i < tokens.lenght; i++) {
-		int v = tokens.tokens[i].value;
-
-		switch (tokens.tokens[i].op) {
-			case OP_INC:
-				fprintf(out, "\taddb    $%d, (%%rsi)\n", v);
-				break;
-			case OP_PTR:
-				fprintf(out, "\tadd     $%d, %%rsi\n", v);
-				break;
-			case OP_OUT:
-				for (int j = 0; j < v; j++) {
-					fprintf(out, "\tmov     $1, %%rax\n");
-					fprintf(out, "\tmov     $1, %%rdi\n");
-					fprintf(out, "\tmov     $1, %%rdx\n");
-					fprintf(out, "\tsyscall\n");
-				}
-				break;
-			case OP_IN:
-				for (int j = 0; j < v; j++) {
-					fprintf(out, "\tmov     $0, %%rax\n");
-					fprintf(out, "\tmov     $0, %%rdi\n");
-					fprintf(out, "\tmov     $1, %%rdx\n");
-					fprintf(out, "\tsyscall\n");
-				}
-				break;
-			case OP_JZ:
-				fprintf(out, "\tcmpb    $0, (%%rsi)\n");
-				fprintf(out, "\tjz      L%d\n", v);
-				fprintf(out, "L%d:\n", i);
-				break;
-			case OP_JNZ:
-				fprintf(out, "\tcmpb    $0, (%%rsi)\n");
-				fprintf(out, "\tjnz     L%d\n", v);
-				fprintf(out, "L%d:\n", i);
-				break;
-			default:
-				printf("ERROR: none instruction");
-				break;
-		}
-	}
-
-	fprintf(out, "\tmov     $60, %%rax\n");
-	fprintf(out, "\tmov     $0, %%rdi\n");
-	fprintf(out, "\tsyscall\n\n");
-	fprintf(out, ".bss\n\t.lcomm buf, 2048\n");
-
-	fflush(out);
-
-	fclose(out);
+	generate_asm(tokens, 2048);
 }
