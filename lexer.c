@@ -12,7 +12,23 @@ void add_token(lexer_tokens* tokens, token t)
 	if (t.op == OP_NONE) return;
 	if (t.op != OP_JNZ && t.op != OP_JZ && t.value == 0) return;
 
-	if (tokens->lenght >= tokens->max) {
+	int l = tokens->lenght;
+
+	if (t.op == OP_IN && tokens->tokens[l - 1].op == OP_INC) {
+		tokens->tokens[l - 1] = t;
+		return;
+	}
+
+	if (t.op != OP_JNZ && t.op != OP_JZ && t.op == tokens->tokens[l - 1].op) {
+		tokens->tokens[l - 1].value += t.value;
+
+		if (tokens->tokens[l - 1].value == 0) {
+			tokens->lenght--;
+		}
+		return;
+	}
+
+	if (l >= tokens->max) {
 		tokens->max += TOKENS;
 		tokens->tokens = realloc(tokens->tokens, tokens->max * sizeof(token));
 		if (tokens->tokens == NULL) exit(1);
@@ -185,6 +201,8 @@ lexer_tokens lexer(char* bf)
 		print_error(t.pos, bf, "Missing Closing Bracket", 0);
 		error = true;
 	}
+
+	free(s.elements);
 
 	if (error) exit(1);
 
