@@ -41,5 +41,6 @@ typedef struct
 
 lexer_tokens lexer(char* bf);
 int generate_asm(lexer_tokens tokens, int buf_size);
+int generate_elf(lexer_tokens tokens, int buf_size);
 
 #endif

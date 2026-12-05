@@ -83,5 +83,5 @@ int main(int argc, char** argv)
 	// 	i++;
 	// }
 
-	generate_asm(tokens, 2048);
+	generate_elf(tokens, 2048);
 }
