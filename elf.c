@@ -49,28 +49,54 @@ int generate_elf(lexer_tokens tokens, int buf_size)
 	if (fd == -1) return 0;
 
 	// ELF header 0x0 0
-	write(fd, "\x7F""ELF\x02\x01\x01\0", 8); // EI_CLASS + EI_DATA + EI_VERSION + EI_OSABI
-	write(fd, "\0\0\0\0\0\0\0\0", 8);        // EI_ABIVERSION + EI_PAD
-	write(fd, "\x02\0\x3E\0\x01\0\0\0", 8);  // e_type + e_machine + e_version
-	write(fd, "\x78\0\x40\0\0\0\0\0", 8);    // e_entry
-	write(fd, "\x40\0\0\0\0\0\0\0", 8);      // e_phoff
-	write(fd, "\0\0\0\0\0\0\0\0", 8);        // e_shoff
-	write(fd, "\0\0\0\0\x40\0\x38\0", 8);    // e_flags + e_ehsize + e_phentsize
-	write(fd, "\x01\0\x40\0\0\0\0\0", 8);    // e_phnum + e_shentsize + e_shnum + e_shstrndx
+	write(fd, "\x7F" "ELF"    "\x02\x01\x01\x00", 8); // EI_CLASS + EI_DATA + EI_VERSION + EI_OSABI
+	write(fd, "\x00\x00\x00\x00\x00\x00\x00\x00", 8); // EI_ABIVERSION + EI_PAD
+	write(fd, "\x02\x00\x3E\x00\x01\x00\x00\x00", 8); // e_type + e_machine + e_version
+	write(fd, "\xF0\x00\x40\x00\x00\x00\x00\x00", 8); // e_entry
+	write(fd, "\x40\x00\x00\x00\x00\x00\x00\x00", 8); // e_phoff
+	write(fd, "\xB0\x00\x00\x00\x00\x00\x00\x00", 8); // e_shoff
+	write(fd, "\x00\x00\x00\x00\x40\x00\x38\x00", 8); // e_flags + e_ehsize + e_phentsize
+	write(fd, "\x02\x00\x40\x00\x01\x00\x00\x00", 8); // e_phnum + e_shentsize + e_shnum + e_shstrndx
 
-	// Program header 0x40 64
-	write(fd, "\x01\0\0\0\x05\0\0\0", 8);    // p_type + p_flags
-	write(fd, "\x78\0\0\0\0\0\0\0", 8);      // p_offset
-	write(fd, "\x78\0\x40\0\0\0\0\0", 8);    // p_vaddr
-	write(fd, "\0\0\0\0\0\0\0\0", 8);        // p_paddr
-	write(fd, "\x0C\0\0\0\0\0\0\0", 8);      // p_filesz
-	write(fd, "\x0C\0\0\0\0\0\0\0", 8);      // p_memsz
-	write(fd, "\0\x10\0\0\0\0\0\0", 8);      // p_align
+	// Program header (.text) 0x40 64
+	write(fd, "\x01\x00\x00\x00\x05\x00\x00\x00", 8); // p_type + p_flags
+	write(fd, "\xF0\x00\x00\x00\x00\x00\x00\x00", 8); // p_offset
+	write(fd, "\xF0\x00\x40\x00\x00\x00\x00\x00", 8); // p_vaddr
+	write(fd, "\x00\x00\x00\x00\x00\x00\x00\x00", 8); // p_paddr
+	write(fd, "\x29\x00\x00\x00\x00\x00\x00\x00", 8); // p_filesz
+	write(fd, "\x29\x00\x00\x00\x00\x00\x00\x00", 8); // p_memsz
+	write(fd, "\x00\x10\x00\x00\x00\x00\x00\x00", 8); // p_align
 
-	// entry point 0x78 120
-	write(fd, "\x48\xC7\xC0\x3C\0\0\0", 7);  // mov $60, %rax
-	write(fd, "\x48\x31\xFF", 3);            // xor %rdi, %di
-	write(fd, "\x0F\x05", 2);                // syscall
+	// Program header (.bss) 0x78 120
+	write(fd, "\x01\x00\x00\x00\x03\x00\x00\x00", 8); // p_type + p_flags
+	write(fd, "\x00\x00\x00\x00\x00\x00\x00\x00", 8); // p_offset
+	write(fd, "\x00\x00\x80\x00\x00\x00\x00\x00", 8); // p_vaddr
+	write(fd, "\x00\x00\x00\x00\x00\x00\x00\x00", 8); // p_paddr
+	write(fd, "\x00\x00\x00\x00\x00\x00\x00\x00", 8); // p_filesz
+	write(fd, "\x00\x08\x00\x00\x00\x00\x00\x00", 8); // p_memsz
+	write(fd, "\x00\x10\x00\x00\x00\x00\x00\x00", 8); // p_align
+
+	// Section header (.bss) 0xB0 176
+	write(fd, "\x00\x00\x00\x00\x08\x00\x00\x00", 8); // sh_name + sh_type
+	write(fd, "\x03\x00\x00\x00\x00\x00\x00\x00", 8); // sh_flags
+	write(fd, "\x00\x00\x80\x00\x00\x00\x00\x00", 8); // sh_addr
+	write(fd, "\x00\x00\x80\x00\x00\x00\x00\x00", 8); // sh_offset
+	write(fd, "\x00\x08\x00\x00\x00\x00\x00\x00", 8); // sh_size
+	write(fd, "\x00\x00\x00\x00\x00\x00\x00\x00", 8); // sh_link + sh_info
+	write(fd, "\x04\x00\x00\x00\x00\x00\x00\x00", 8); // sh_addralign
+	write(fd, "\x00\x00\x00\x00\x00\x00\x00\x00", 8); // sh_entsize
+
+	// entry point 0xF0 240
+	write(fd, "\x48\x8D\x35\xF9\xFF\x3F\x00", 7);     // leaq buf(%rip), %rsi
+	write(fd, "\x80\x06\n", 3);                       // addb $10, (%rsi)
+	write(fd, "\x48\xC7\xC0\x01\x00\x00\x00", 7);     // mov $1, %rax
+	write(fd, "\x48\xC7\xC7\x01\x00\x00\x00", 7);     // mov $1, %rdi
+	write(fd, "\x48\xC7\xC2\x01\x00\x00\x00", 7);     // mov $1, %rdx
+	write(fd, "\x0F\x05", 2);                         // syscall
+
+	write(fd, "\x48\xC7\xC0\x3C\x00\x00\x00", 7);     // mov $60, %rax
+	write(fd, "\x48\x31\xFF", 3);                     // xor %rdi, %rdi
+	write(fd, "\x0F\x05", 2);                         // syscall
 
 	return 0;
 
