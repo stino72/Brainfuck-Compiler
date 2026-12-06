@@ -10,6 +10,16 @@ _start:
 	mov		$1, %rdx
 	syscall
 
+	inc		%rsi
+	inc		%rdx
+	dec		%rsi
+	add		$2, %rsi
+	add		$111111111, %rsi
+
+	incb	(%rsi)
+	decb	(%rsi)
+	addb	$2, (%rsi)
+
 	mov		$60, %rax
 	mov		$0, %rdi
 	syscall
