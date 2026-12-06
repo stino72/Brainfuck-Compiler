@@ -164,13 +164,14 @@ int incb(elf_bytes* elf, char amount, char mod, char loc)
 
 int generate_elf(lexer_tokens tokens, long buf_size)
 {
-	(void)buf_size;
-
-	int fd = open("bf", O_WRONLY | O_TRUNC | O_CREAT);
+	int fd = open("bf", O_WRONLY | O_TRUNC | O_CREAT, S_IRWXU | S_IRGRP | S_IXGRP | S_IROTH | S_IXOTH);
 	if (fd == -1) return 0;
 
 	elf_bytes elf = {malloc(BYTE_COUNT), 0, BYTE_COUNT};
 	if (elf.bytes == NULL) return 0;
+
+	char buf[8];
+	long_to_bytes(buf, buf_size);
 
 	// ELF header 0x0 0
 	append_bytes(&elf, "\x7F" "ELF"    "\x02\x01\x01\x00", 8); // EI_CLASS + EI_DATA + EI_VERSION + EI_OSABI
@@ -197,7 +198,7 @@ int generate_elf(lexer_tokens tokens, long buf_size)
 	append_bytes(&elf, "\x00\x00\x80\x00\x00\x00\x00\x00", 8); // p_vaddr
 	append_bytes(&elf, "\x00\x00\x00\x00\x00\x00\x00\x00", 8); // p_paddr
 	append_bytes(&elf, "\x00\x00\x00\x00\x00\x00\x00\x00", 8); // p_filesz
-	append_bytes(&elf, "\x00\x08\x00\x00\x00\x00\x00\x00", 8); // p_memsz
+	append_bytes(&elf, buf, 8);                                // p_memsz
 	append_bytes(&elf, "\x00\x10\x00\x00\x00\x00\x00\x00", 8); // p_align
 
 	// Section header (.bss) 0xB0 176
@@ -205,7 +206,7 @@ int generate_elf(lexer_tokens tokens, long buf_size)
 	append_bytes(&elf, "\x03\x00\x00\x00\x00\x00\x00\x00", 8); // sh_flags
 	append_bytes(&elf, "\x00\x00\x80\x00\x00\x00\x00\x00", 8); // sh_addr
 	append_bytes(&elf, "\x00\x00\x80\x00\x00\x00\x00\x00", 8); // sh_offset
-	append_bytes(&elf, "\x00\x08\x00\x00\x00\x00\x00\x00", 8); // sh_size
+	append_bytes(&elf, buf, 8);                                // sh_size
 	append_bytes(&elf, "\x00\x00\x00\x00\x00\x00\x00\x00", 8); // sh_link + sh_info
 	append_bytes(&elf, "\x04\x00\x00\x00\x00\x00\x00\x00", 8); // sh_addralign
 	append_bytes(&elf, "\x00\x00\x00\x00\x00\x00\x00\x00", 8); // sh_entsize
@@ -257,9 +258,7 @@ int generate_elf(lexer_tokens tokens, long buf_size)
 
 				int_to_bytes(v, -offset);
 
-				for (int i = 0; i < 4; i++) {
-					elf.bytes[elm.addr - 4 + i + 240] = v[i];
-				}
+				memcpy(&elf.bytes[elm.addr - 4 + 240], v, 4);
 				break;
 			default:
 				printf("ERROR: none instruction");
@@ -267,9 +266,13 @@ int generate_elf(lexer_tokens tokens, long buf_size)
 		}
 	}
 
-	mov(&elf, 60, RTR, RAX);
-	mov(&elf, 0, RTR, RDI);
-	syscall(&elf);
+	len += mov(&elf, 60, RTR, RAX);
+	len += mov(&elf, 0, RTR, RDI);
+	len += syscall(&elf);
+
+	long_to_bytes(buf, len);
+	memcpy(&elf.bytes[96], buf, 8);
+	memcpy(&elf.bytes[104], buf, 8);
 
 	write(fd, elf.bytes, elf.lenght);
 	close(fd);
