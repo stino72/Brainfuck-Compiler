@@ -1,7 +1,9 @@
 #include "brainfuck.h"
 #include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
 
-void mov(FILE* out, int v, char* loc)
+void mov_asm(FILE* out, int v, char* loc)
 {
 	if (v == 0) {
 		fprintf(out, "\txor     %s, %s\n", loc, loc);
@@ -11,11 +13,11 @@ void mov(FILE* out, int v, char* loc)
 	fprintf(out, "\tmov     $%d, %s\n", v, loc);
 }
 
-void io(FILE* out, int fd, int sys, int* last, int repeat)
+void io_asm(FILE* out, int fd, int sys, int* last, int repeat)
 {
 	if (sys != *last) {
-		mov(out, sys, "%rax");
-		mov(out, fd, "%rdi");
+		mov_asm(out, sys, "%rax");
+		mov_asm(out, fd, "%rdi");
 		*last = sys;
 	}
 	for (int i = 0; i < repeat; i++) {
@@ -23,7 +25,7 @@ void io(FILE* out, int fd, int sys, int* last, int repeat)
 	}
 }
 
-void inc(FILE* out, int amount, char suffix, char* loc)
+void inc_asm(FILE* out, int amount, char suffix, char* loc)
 {
 	if (amount == 0) return;
 
@@ -38,10 +40,17 @@ void inc(FILE* out, int amount, char suffix, char* loc)
 	fprintf(out, "\tadd%c    $%d, %s\n", suffix, amount, loc);
 }
 
-int generate_asm(lexer_tokens tokens, int buf_size)
+int generate_asm(lexer_tokens tokens, long buf_size, char* name)
 {
-	FILE* out = fopen("bf.s", "w+");
-	if (out == NULL) return 0;
+	int len = strlen(name) + 3;
+	char* actual_name = malloc(len * sizeof(char));
+	if (actual_name == NULL) return 1;
+
+	snprintf(actual_name, len, "%s.s", name);
+
+	FILE* out = fopen(actual_name, "w+");
+	free(actual_name);
+	if (out == NULL) return 1;
 
 	fprintf(out, ".text\n.global _start\n\n_start:\n");
 	fprintf(out, "\tleaq    buf(%%rip), %%rsi\n");
@@ -54,26 +63,28 @@ int generate_asm(lexer_tokens tokens, int buf_size)
 
 		switch (tokens.tokens[i].op) {
 			case OP_INC:
-				inc(out, v, 'b', "(%rsi)");
+				inc_asm(out, v, 'b', "(%rsi)");
 				break;
 			case OP_PTR:
-				inc(out, v, ' ', "%rsi");
+				inc_asm(out, v, ' ', "%rsi");
 				break;
 			case OP_OUT:
-				io(out, 1, 1, &last_sys, v);
+				io_asm(out, 1, 1, &last_sys, v);
 				break;
 			case OP_IN:
-				io(out, 0, 0, &last_sys, v);
+				io_asm(out, 0, 0, &last_sys, v);
 				break;
 			case OP_JZ:
 				fprintf(out, "\tcmpb    $0, (%%rsi)\n");
 				fprintf(out, "\tjz      L%d\n", v);
 				fprintf(out, "L%d:\n", i);
+				last_sys = -1;
 				break;
 			case OP_JNZ:
 				fprintf(out, "\tcmpb    $0, (%%rsi)\n");
 				fprintf(out, "\tjnz     L%d\n", v);
 				fprintf(out, "L%d:\n", i);
+				last_sys = -1;
 				break;
 			default:
 				printf("ERROR: none instruction");
@@ -84,11 +95,11 @@ int generate_asm(lexer_tokens tokens, int buf_size)
 	fprintf(out, "\tmov     $60, %%rax\n");
 	fprintf(out, "\txor     %%rdi, %%rdi\n");
 	fprintf(out, "\tsyscall\n\n");
-	fprintf(out, ".bss\n\t.lcomm buf, %d\n", buf_size);
+	fprintf(out, ".bss\n\t.lcomm buf, %zu\n", buf_size);
 
 	fflush(out);
 
 	fclose(out);
 
-	return 1;
+	return 0;
 }

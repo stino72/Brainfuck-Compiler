@@ -173,7 +173,7 @@ lexer_tokens lexer(char* bf)
 		switch (t->op) {
 			case OP_IN:
 				if (t->value != 1) {
-					print_warning(t->pos + 1, bf, "Duplicate Input", token_width(*t, bf) - 2);
+					print_warning(t->pos, bf, "Duplicate Input", token_width(*t, bf) - 1);
 				}
 				break;
 			case OP_JZ: // [

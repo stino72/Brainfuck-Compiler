@@ -51,7 +51,7 @@ int append_byte(elf_bytes* elf, char b)
 
 char get_loc(char mod, char reg, char rm)
 {
-	return mod | (reg << 3) |rm;
+	return mod | (reg << 3) | rm;
 }
 
 void int_to_bytes(char out[4], unsigned int v)
@@ -162,13 +162,13 @@ int incb(elf_bytes* elf, char amount, char mod, char loc)
 	return len;
 }
 
-int generate_elf(lexer_tokens tokens, long buf_size)
+int generate_elf(lexer_tokens tokens, long buf_size, char* name)
 {
-	int fd = open("bf", O_WRONLY | O_TRUNC | O_CREAT, S_IRWXU | S_IRGRP | S_IXGRP | S_IROTH | S_IXOTH);
-	if (fd == -1) return 0;
+	int fd = open(name, O_WRONLY | O_TRUNC | O_CREAT, S_IRWXU | S_IRGRP | S_IXGRP | S_IROTH | S_IXOTH);
+	if (fd == -1) return 1;
 
 	elf_bytes elf = {malloc(BYTE_COUNT), 0, BYTE_COUNT};
-	if (elf.bytes == NULL) return 0;
+	if (elf.bytes == NULL) return 1;
 
 	char buf[8];
 	long_to_bytes(buf, buf_size);
@@ -242,7 +242,7 @@ int generate_elf(lexer_tokens tokens, long buf_size)
 				len += append_bytes(&elf, "\x80\x3E\x00", 3);
 				len += append_bytes(&elf, "\x0F\x84\0\0\0\0", 6);
 				stack_push(&s, (stack_element){NULL, len});
-
+				last_sys = -1;
 				break;
 			case OP_JNZ:
 				len += append_bytes(&elf, "\x80\x3E\x00", 3);
@@ -259,6 +259,7 @@ int generate_elf(lexer_tokens tokens, long buf_size)
 				int_to_bytes(v, -offset);
 
 				memcpy(&elf.bytes[elm.addr - 4 + 240], v, 4);
+				last_sys = -1;
 				break;
 			default:
 				printf("ERROR: none instruction");
@@ -280,5 +281,5 @@ int generate_elf(lexer_tokens tokens, long buf_size)
 	free(s.elements);
 	free(elf.bytes);
 
-	return 1;
+	return 0;
 }

@@ -47,8 +47,9 @@ typedef struct
 } elf_bytes;
 
 lexer_tokens lexer(char* bf);
-int generate_asm(lexer_tokens tokens, int buf_size);
-int generate_elf(lexer_tokens tokens, long buf_size);
+int generate_asm(lexer_tokens tokens, long buf_size, char* name);
+int generate_elf(lexer_tokens tokens, long buf_size, char* name);
+int interpret(lexer_tokens tokens, long buf_size);
 
 stack_element* stack_pop(stack* s);
 void stack_push(stack* s, stack_element elem);
